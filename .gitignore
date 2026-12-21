@@ -1,0 +1,11 @@
+# secrets - never commit
+cookie.txt
+*.cookie
+*.har
+# exported personal data
+export/
+har_summary.json
+__pycache__/
+# IDE
+.idea/
+*.db
