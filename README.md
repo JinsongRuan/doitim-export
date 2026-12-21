@@ -2,9 +2,9 @@
 
 [中文](#中文) | [English](#english)
 
-把 [Doit.im](https://i.doitim.com) 账号里的全部数据导出到本地：JSON、CSV，以及可选的 SQLite 数据库。
+把 [Doit.im](https://i.doitim.com) 账号里的全部数据导出到本地：JSON、CSV，以及可选的 SQLite 数据库和本地查看界面。
 
-Export everything from your [Doit.im](https://i.doitim.com) account to local JSON and CSV files, and optionally into a SQLite database.
+Export everything from your [Doit.im](https://i.doitim.com) account to local JSON and CSV files, and optionally into a SQLite database with a local viewer.
 
 ---
 
@@ -165,6 +165,28 @@ SELECT name, status, n_tasks, n_completed FROM v_projects ORDER BY n_tasks DESC;
 ```
 
 可以用 `sqlite3` 命令行，或 [DB Browser for SQLite](https://sqlitebrowser.org/) 这类图形工具打开数据库。
+
+### 可选：在浏览器里查看数据
+
+`viewer.py` 是一个只读的本地查看界面，读取上一步生成的 SQLite 数据库，所以要先运行过 `to_sqlite.py`。它同样只用标准库；`viewer.html` 是它的页面文件，两个文件要放在同一目录。
+
+```
+python viewer.py                                      # 读取 export/doit.db，并自动打开浏览器
+python viewer.py --db other.db --port 9000            # 指定数据库和端口
+python viewer.py --no-browser                         # 只启动服务，不打开浏览器
+```
+
+默认地址是 http://127.0.0.1:8765 ，按 Ctrl+C 停止。
+
+- **筛选**：左侧按状态、分类、项目、情境、目标、标签筛选；顶部可以选创建年份、优先级，以及是否有备注、子任务、评论。多个条件同时生效，每个选项旁边显示对应的任务数。
+- **搜索**：同时搜索标题、备注、子任务和评论。
+- **排序**：按创建、更新、完成、开始时间，或优先级、项目、标题排序，可切换升序和降序。
+- **详情**：点击任务，查看备注、子任务、评论和各项时间。
+- 筛选条件保存在网址里，刷新后仍然有效，也可以收藏。
+
+“分类”对应任务的 `attribute` 字段：收集箱（`inbox`）、下一步（`next`）、日程（`plan`）、将来/也许（`noplan`）、等待（`waiting`）。
+
+查看器以只读方式打开数据库，不能修改或删除数据；它只监听 `127.0.0.1`，局域网里的其他设备访问不到。界面没有登录验证，运行期间，这台电脑上的其他程序和用户也能访问。
 
 ### 用到的接口
 
@@ -349,6 +371,28 @@ SELECT name, status, n_tasks, n_completed FROM v_projects ORDER BY n_tasks DESC;
 ```
 
 You can open the database with the `sqlite3` command-line tool or a graphical tool such as [DB Browser for SQLite](https://sqlitebrowser.org/).
+
+### Optional: browse the data in your browser
+
+`viewer.py` is a read-only local viewer for the SQLite database built in the previous step, so run `to_sqlite.py` first. It also uses only the standard library. `viewer.html` is its page and must stay in the same folder.
+
+```
+python viewer.py                                      # read export/doit.db and open the browser
+python viewer.py --db other.db --port 9000            # choose the database and port
+python viewer.py --no-browser                         # start the server without opening a browser
+```
+
+The default address is http://127.0.0.1:8765. Press Ctrl+C to stop. The interface is in Chinese only.
+
+- **Filter**: use the sidebar to filter by status, category, project, context, goal and tag. The top bar filters by year created, priority, and whether a task has notes, subtasks or comments. Filters combine, and each sidebar option shows its task count.
+- **Search**: looks in titles, notes, subtasks and comments.
+- **Sort**: by created, updated, completed or start time, or by priority, project or title, ascending or descending.
+- **Details**: click a task to see its notes, subtasks, comments and dates.
+- Filters are kept in the URL, so they survive a reload and can be bookmarked.
+
+The category is the task's `attribute` field: Inbox (`inbox`), Next (`next`), Scheduled (`plan`), Someday (`noplan`) and Waiting (`waiting`).
+
+The viewer opens the database read-only and cannot change or delete data. It listens only on `127.0.0.1`, so other devices on your network cannot reach it. There is no login, so other programs and users on the same computer can access it while it is running.
 
 ### Endpoints used
 

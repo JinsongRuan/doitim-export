@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Doit.im 数据查看</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --text: #1d2330; --muted: #6b7385; --line: #e3e6ec;
+  --hover: #f0f3f8; --accent: #2f6fde; --accent-soft: #e6eefc;
+  --green: #1f8a4c; --green-soft: #e3f4ea; --gray-soft: #eceef2; --red: #c43d3d; --red-soft: #fbe7e7;
+  --amber: #a86a00; --amber-soft: #fdf1d8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171c; --panel: #1b1f26; --text: #e3e7ee; --muted: #8d95a5; --line: #2b313b;
+    --hover: #232934; --accent: #6b9cf5; --accent-soft: #22314d;
+    --green: #5cc48a; --green-soft: #1d3326; --gray-soft: #2a2f38; --red: #ef7b7b; --red-soft: #3a2224;
+    --amber: #e2b04f; --amber-soft: #3a2f19;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font: 14px/1.5 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; display: flex; flex-direction: column; }
+button, input, select { font: inherit; color: inherit; }
+header { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+header h1 { font-size: 16px; margin: 0 8px 0 0; white-space: nowrap; }
+header h1 small { font-weight: normal; color: var(--muted); margin-left: 6px; font-size: 12px; }
+.search { flex: 1 1 240px; min-width: 180px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+select, .btn { padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.btn:hover { background: var(--hover); }
+label.chk { display: inline-flex; gap: 4px; align-items: center; color: var(--muted); white-space: nowrap; cursor: pointer; }
+main { flex: 1; display: flex; min-height: 0; }
+aside { width: 260px; flex: none; overflow-y: auto; border-right: 1px solid var(--line); background: var(--panel); padding: 8px 0 24px; }
+.facet h3 { font-size: 12px; color: var(--muted); font-weight: 600; margin: 14px 16px 4px; display: flex; justify-content: space-between; align-items: center; }
+.facet h3 button { border: 0; background: none; color: var(--accent); font-size: 12px; cursor: pointer; padding: 0; }
+.facet input { margin: 2px 12px 4px; width: calc(100% - 24px); padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); font-size: 13px; }
+.opt { display: flex; justify-content: space-between; gap: 8px; padding: 3px 16px; cursor: pointer; border-left: 3px solid transparent; }
+.opt:hover { background: var(--hover); }
+.opt.sel { background: var(--accent-soft); border-left-color: var(--accent); font-weight: 600; }
+.opt.zero { opacity: .45; }
+.opt .n { color: var(--muted); font-variant-numeric: tabular-nums; font-weight: normal; }
+.opt .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt .tag-done { color: var(--muted); font-size: 11px; margin-left: 4px; }
+.more { padding: 2px 16px; color: var(--accent); cursor: pointer; font-size: 12px; }
+#listWrap { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px 16px; border-bottom: 1px solid var(--line); min-height: 41px; }
+#chips .count { color: var(--muted); margin-right: 6px; }
+.chip { background: var(--accent-soft); color: var(--accent); border-radius: 12px; padding: 1px 4px 1px 10px; font-size: 12px; display: inline-flex; align-items: center; gap: 2px; }
+.chip button { border: 0; background: none; color: inherit; cursor: pointer; padding: 0 4px; font-size: 14px; line-height: 1; }
+#list { flex: 1; overflow-y: auto; }
+.row { padding: 9px 16px; border-bottom: 1px solid var(--line); cursor: pointer; background: var(--panel); }
+.row:hover { background: var(--hover); }
+.row.cur { background: var(--accent-soft); }
+.row .t { font-weight: 500; overflow-wrap: anywhere; }
+.row.completed .t { color: var(--muted); }
+.row.trashed .t { color: var(--muted); text-decoration: line-through; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); font-size: 12px; margin-top: 3px; }
+.badge { display: inline-block; border-radius: 4px; padding: 0 6px; font-size: 12px; line-height: 18px; }
+.b-active { background: var(--accent-soft); color: var(--accent); }
+.b-completed { background: var(--green-soft); color: var(--green); }
+.b-trashed { background: var(--red-soft); color: var(--red); }
+.b-pri { background: var(--amber-soft); color: var(--amber); }
+.b-plain { background: var(--gray-soft); color: var(--muted); }
+.empty { padding: 48px 16px; text-align: center; color: var(--muted); }
+#pager { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 8px; border-top: 1px solid var(--line); background: var(--panel); }
+#pager span { color: var(--muted); }
+#detail { width: 420px; flex: none; overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); padding: 16px 20px 32px; display: none; }
+#detail.open { display: block; }
+#detail .close { float: right; border: 0; background: none; font-size: 20px; cursor: pointer; color: var(--muted); line-height: 1; }
+#detail h2 { font-size: 17px; margin: 0 28px 8px 0; overflow-wrap: anywhere; }
+#detail h4 { font-size: 12px; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+dl { display: grid; grid-template-columns: 76px 1fr; gap: 4px 10px; margin: 12px 0 0; font-size: 13px; }
+dt { color: var(--muted); }
+dd { margin: 0; overflow-wrap: anywhere; }
+.notes { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+.sub { display: flex; gap: 6px; padding: 2px 0; font-size: 13px; }
+.sub.done span:last-child { color: var(--muted); text-decoration: line-through; }
+.cmt { border-left: 3px solid var(--line); padding: 2px 0 2px 10px; margin-bottom: 10px; font-size: 13px; }
+.cmt .when { color: var(--muted); font-size: 12px; }
+.cmt .body { white-space: pre-wrap; overflow-wrap: anywhere; }
+pre.json { font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px; overflow-x: auto; margin: 0; }
+#detail a { color: var(--accent); }
+#err { display: none; background: var(--red-soft); color: var(--red); padding: 8px 16px; }
+#menuBtn { display: none; }
+@media (max-width: 1100px) { #detail { position: fixed; inset: 0 0 0 auto; width: min(460px, 100%); box-shadow: -4px 0 16px rgba(0,0,0,.15); z-index: 10; } }
+@media (max-width: 760px) {
+  #menuBtn { display: inline-block; }
+  aside { position: fixed; inset: 0 auto 0 0; z-index: 9; box-shadow: 4px 0 16px rgba(0,0,0,.15); display: none; }
+  aside.open { display: block; }
+  header { padding: 8px 12px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <button class="btn" id="menuBtn" title="筛选">☰</button>
+  <h1>Doit.im 数据查看<small>只读</small></h1>
+  <input class="search" id="q" type="search" placeholder="搜索标题、备注、子任务、评论…">
+  <select id="year" title="按创建年份筛选"></select>
+  <select id="priority" title="优先级"></select>
+  <label class="chk"><input type="checkbox" id="has_notes">有备注</label>
+  <label class="chk"><input type="checkbox" id="has_subtasks">有子任务</label>
+  <label class="chk"><input type="checkbox" id="has_comments">有评论</label>
+  <select id="sort" title="排序">
+    <option value="created">按创建时间</option>
+    <option value="updated">按更新时间</option>
+    <option value="completed">按完成时间</option>
+    <option value="start">按开始时间</option>
+    <option value="priority">按优先级</option>
+    <option value="project">按项目</option>
+    <option value="title">按标题</option>
+  </select>
+  <button class="btn" id="order" title="切换升序/降序">↓ 降序</button>
+  <button class="btn" id="reset">清除筛选</button>
+</header>
+<div id="err"></div>
+<main>
+  <aside id="side"></aside>
+  <section id="listWrap">
+    <div id="chips"></div>
+    <div id="list"></div>
+    <div id="pager"></div>
+  </section>
+  <section id="detail"></section>
+</main>
+<script>
+"use strict";
+const NONE = "__none__";
+const STATUS = { active: "进行中", completed: "已完成", trashed: "回收站" };
+const ATTR = { inbox: "收集箱", next: "下一步", plan: "日程", noplan: "将来/也许", waiting: "等待" };
+const PRI = { 0: "无", 1: "低", 2: "中", 3: "高" };
+const SIZE = 100;
+const FILTER_KEYS = ["status", "attribute", "project", "context", "goal", "tag", "priority", "year",
+                     "has_notes", "has_subtasks", "has_comments", "q"];
+let META = null, FACETS = null, CUR = null;
+let state = readHash();
+
+// ---------- helpers ----------
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
+  return e;
+}
+const $ = (id) => document.getElementById(id);
+const day = (s) => (s ? s.slice(0, 10) : "");
+async function api(path, params) {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params || {})) if (v !== "" && v != null) qs.set(k, v);
+  const r = await fetch(path + "?" + qs);
+  if (!r.ok) throw new Error(path + " → HTTP " + r.status);
+  return r.json();
+}
+function showErr(e) { const b = $("err"); b.textContent = "出错了：" + e.message; b.style.display = "block"; }
+function readHash() {
+  const p = new URLSearchParams(location.hash.slice(1)), s = {};
+  for (const [k, v] of p) s[k] = v;
+  s.sort = s.sort || "created"; s.order = s.order || "desc"; s.page = +s.page || 1;
+  return s;
+}
+function writeHash() {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(state)) if (v !== "" && v != null && !(k === "page" && v === 1)) p.set(k, v);
+  history.replaceState(null, "", "#" + p);
+}
+function filters() { const f = {}; for (const k of FILTER_KEYS) if (state[k]) f[k] = state[k]; return f; }
+function setF(k, v) {
+  if (v === "" || v == null || state[k] === v) delete state[k]; else state[k] = v;
+  state.page = 1; refresh();
+}
+const nameOf = {
+  status: (v) => STATUS[v] || v,
+  attribute: (v) => (v === NONE ? "(无分类)" : ATTR[v] || v),
+  project: (v) => (v === NONE ? "(未归入项目)" : (META.projects.find((x) => x.uuid === v) || {}).name || v),
+  context: (v) => (v === NONE ? "(无情境)" : (META.contexts.find((x) => x.uuid === v) || {}).name || v),
+  goal: (v) => (v === NONE ? "(无目标)" : (META.goals.find((x) => x.uuid === v) || {}).name || v),
+  tag: (v) => (v === NONE ? "(无标签)" : v),
+  priority: (v) => "优先级：" + (PRI[v] || v),
+  year: (v) => v + " 年创建",
+  q: (v) => "搜索：" + v,
+  has_notes: () => "有备注", has_subtasks: () => "有子任务", has_comments: () => "有评论",
+};
+
+// ---------- sidebar ----------
+const expanded = {}, facetSearch = {};
+function facetSection(key, title, options, { searchable = false, limit = 0 } = {}) {
+  const counts = FACETS[key] || {};
+  const sel = state[key] || (key === "status" ? "" : null);
+  let opts = options.map((o) => ({ ...o, n: counts[o.v] || 0 }));
+  const term = (facetSearch[key] || "").toLowerCase();
+  if (term) opts = opts.filter((o) => o.label.toLowerCase().includes(term));
+  // hide zero-count options unless selected; keep explicit ordering
+  opts = opts.filter((o) => o.n > 0 || o.v === sel || o.always);
+  const total = opts.length;
+  if (limit && !expanded[key] && !term && total > limit) {
+    const top = opts.slice(0, limit);
+    if (sel && !top.some((o) => o.v === sel)) top.push(opts.find((o) => o.v === sel));
+    opts = top;
+  }
+  const box = el("div", { class: "facet" },
+    el("h3", {}, title, sel ? el("button", { onclick: () => setF(key, "") }, "清除") : null));
+  if (searchable) {
+    const inp = el("input", { type: "search", placeholder: "筛选" + title + "…", value: facetSearch[key] || "" });
+    inp.addEventListener("input", () => { facetSearch[key] = inp.value; renderSide(); const n = document.querySelector(`[data-fs="${key}"]`); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
+    inp.dataset.fs = key;
+    box.append(inp);
+  }
+  for (const o of opts) {
+    box.append(el("div", { class: "opt" + (o.v === sel ? " sel" : "") + (o.n ? "" : " zero"), title: o.label, onclick: () => setF(key, o.v) },
+      el("span", { class: "name" }, o.label, o.note ? el("span", { class: "tag-done" }, o.note) : null),
+      el("span", { class: "n" }, o.n)));
+  }
+  if (limit && total > limit && !term) {
+    box.append(el("div", { class: "more", onclick: () => { expanded[key] = !expanded[key]; renderSide(); } },
+      expanded[key] ? "收起" : `显示全部 ${total} 项`));
+  }
+  if (!opts.length) box.append(el("div", { class: "opt zero" }, el("span", {}, "（无）")));
+  return box;
+}
+function renderSide() {
+  const side = $("side");
+  const scroll = side.scrollTop;
+  side.replaceChildren();
+  const byCount = (key) => (a, b) => (FACETS[key][b.v] || 0) - (FACETS[key][a.v] || 0) || a.label.localeCompare(b.label, "zh");
+  const allN = Object.values(FACETS.status).reduce((a, b) => a + b, 0);
+  const st = [{ v: "", label: "全部", always: true }, ...Object.keys(STATUS).map((v) => ({ v, label: STATUS[v] }))];
+  FACETS.status[""] = allN;
+  side.append(facetSection("status", "状态", st));
+  side.append(facetSection("attribute", "分类", Object.keys(ATTR).map((v) => ({ v, label: ATTR[v] }))));
+  const projects = META.projects.map((p) => ({ v: p.uuid, label: p.name || "(未命名)", note: p.status === "inactive" ? "已结束" : "" })).sort(byCount("project"));
+  side.append(facetSection("project", "项目", [...projects, { v: NONE, label: "(未归入项目)" }], { searchable: true, limit: 15 }));
+  side.append(facetSection("context", "情境", [...META.contexts.map((c) => ({ v: c.uuid, label: c.name || "(未命名)" })).sort(byCount("context")), { v: NONE, label: "(无情境)" }]));
+  side.append(facetSection("goal", "目标", [...META.goals.map((g) => ({ v: g.uuid, label: g.name || "(未命名)" })), { v: NONE, label: "(无目标)" }]));
+  side.append(facetSection("tag", "标签", [...META.tags.map((t) => ({ v: t.name, label: t.name })).sort(byCount("tag")), { v: NONE, label: "(无标签)" }]));
+  side.scrollTop = scroll;
+}
+
+// ---------- top bar ----------
+function renderTop() {
+  const yr = $("year"), years = Object.keys(FACETS.year).filter((y) => y !== NONE).sort().reverse();
+  if (state.year && !years.includes(state.year)) years.unshift(state.year);
+  yr.replaceChildren(el("option", { value: "" }, "全部年份"), ...years.map((y) => el("option", { value: y }, `${y} 年创建 (${FACETS.year[y] || 0})`)));
+  yr.value = state.year || "";
+  const pr = $("priority");
+  pr.replaceChildren(el("option", { value: "" }, "全部优先级"), ...[3, 2, 1, 0].map((p) => el("option", { value: p }, `优先级：${PRI[p]} (${FACETS.priority[p] || 0})`)));
+  pr.value = state.priority ?? "";
+  for (const k of ["has_notes", "has_subtasks", "has_comments"]) $(k).checked = !!state[k];
+  $("sort").value = state.sort;
+  $("order").textContent = state.order === "asc" ? "↑ 升序" : "↓ 降序";
+  if (document.activeElement !== $("q")) $("q").value = state.q || "";
+}
+
+// ---------- list ----------
+function renderChips(total) {
+  const c = $("chips");
+  c.replaceChildren(el("span", { class: "count" }, `共 ${total} 条任务`));
+  for (const k of FILTER_KEYS) if (state[k]) {
+    c.append(el("span", { class: "chip" }, nameOf[k](state[k]), el("button", { title: "移除", onclick: () => setF(k, "") }, "×")));
+  }
+}
+function taskRow(t) {
+  const meta = el("div", { class: "meta" },
+    el("span", { class: "badge b-" + t.status }, STATUS[t.status]),
+    t.attribute ? el("span", { class: "badge b-plain" }, ATTR[t.attribute] || t.attribute) : null,
+    t.priority ? el("span", { class: "badge b-pri" }, "优先级" + (PRI[t.priority] || t.priority)) : null,
+    t.project ? el("span", {}, "📁 " + t.project) : null,
+    t.context ? el("span", {}, "@ " + t.context) : null,
+    t.goal ? el("span", {}, "🎯 " + t.goal) : null,
+    t.tags ? el("span", {}, "# " + t.tags) : null,
+    t.start_at ? el("span", {}, "开始 " + day(t.start_at)) : null,
+    t.completed_at ? el("span", {}, "完成 " + day(t.completed_at)) : el("span", {}, "创建 " + day(t.created_at)),
+    t.has_notes ? el("span", { title: "有备注" }, "📝") : null,
+    t.n_subtasks ? el("span", { title: "子任务" }, "☑ " + t.n_subtasks) : null,
+    t.n_comments ? el("span", { title: "评论" }, "💬 " + t.n_comments) : null);
+  return el("div", { class: "row " + t.status + (CUR === t.key ? " cur" : ""), "data-key": t.key, onclick: () => openTask(t.key) },
+    el("div", { class: "t" }, t.title || "(无标题)"), meta);
+}
+function renderList(res) {
+  renderChips(res.total);
+  const list = $("list");
+  list.replaceChildren(...(res.items.length ? res.items.map(taskRow) : [el("div", { class: "empty" }, "没有符合条件的任务")]));
+  list.scrollTop = 0;
+  const pages = Math.max(1, Math.ceil(res.total / res.size));
+  const go = (p) => { state.page = p; loadList(); };
+  $("pager").replaceChildren(
+    el("button", { class: "btn", disabled: res.page <= 1 ? "" : null, onclick: () => go(res.page - 1) }, "上一页"),
+    el("span", {}, `第 ${res.page} / ${pages} 页`),
+    el("button", { class: "btn", disabled: res.page >= pages ? "" : null, onclick: () => go(res.page + 1) }, "下一页"));
+}
+
+// ---------- detail ----------
+async function openTask(key) {
+  CUR = key;
+  document.querySelectorAll(".row").forEach((r) => r.classList.toggle("cur", r.dataset.key === key));
+  let t;
+  try { t = await api("/api/task", { key }); } catch (e) { return showErr(e); }
+  const d = $("detail");
+  const field = (label, v) => (v ? [el("dt", {}, label), el("dd", {}, v)] : []);
+  const pick = (k, v, label) => el("a", { href: "#", onclick: (e) => { e.preventDefault(); setF(k, v); } }, label);
+  d.replaceChildren(...[
+    el("button", { class: "close", title: "关闭", onclick: () => { d.classList.remove("open"); CUR = null; document.querySelectorAll(".row.cur").forEach((r) => r.classList.remove("cur")); } }, "×"),
+    el("h2", {}, t.title || "(无标题)"),
+    el("div", { class: "meta" },
+      el("span", { class: "badge b-" + t.status }, STATUS[t.status]),
+      t.attribute ? el("span", { class: "badge b-plain" }, ATTR[t.attribute] || t.attribute) : null,
+      t.priority ? el("span", { class: "badge b-pri" }, "优先级" + (PRI[t.priority] || t.priority)) : null),
+    el("dl", {},
+      ...field("项目", t.project ? pick("project", t.project_uuid, t.project + (t.project_status === "inactive" ? "（已结束）" : "")) : null),
+      ...field("情境", t.context ? pick("context", t.context_uuid, t.context) : null),
+      ...field("目标", t.goal ? pick("goal", t.goal_uuid, t.goal) : null),
+      ...field("标签", t.tags.length ? el("span", {}, ...t.tags.flatMap((g, i) => [i ? "、" : "", pick("tag", g, g)])) : null),
+      ...field("开始", t.start_at && (t.all_day ? day(t.start_at) : t.start_at)),
+      ...field("截止", t.end_at && (t.all_day ? day(t.end_at) : t.end_at)),
+      ...field("完成", t.completed_at),
+      ...field("归档", t.archived_at),
+      ...field("删除", t.trashed_at),
+      ...field("创建", t.created_at),
+      ...field("更新", t.updated_at),
+      ...field("预计用时", t.estimated_time ? t.estimated_time + " 分钟" : null),
+      ...field("实际用时", t.spent_time ? t.spent_time + " 分钟" : null),
+      ...field("创建来源", t.source)),
+    t.notes ? [el("h4", {}, "备注"), el("div", { class: "notes" }, t.notes)] : null,
+    t.subtasks.length ? [el("h4", {}, `子任务（${t.subtasks.length}）`),
+      ...t.subtasks.map((s) => el("div", { class: "sub" + (s.completed_at ? " done" : "") }, el("span", {}, s.completed_at ? "☑" : "☐"), el("span", {}, s.title || "")))] : null,
+    t.comments.length ? [el("h4", {}, `评论（${t.comments.length}）`),
+      ...t.comments.map((c) => el("div", { class: "cmt" }, el("div", { class: "when" }, c.created_at || ""), el("div", { class: "body" }, c.content || "")))] : null,
+    t.repeater ? [el("h4", {}, "重复设置"), el("pre", { class: "json" }, JSON.stringify(t.repeater, null, 2))] : null,
+    t.reminders ? [el("h4", {}, "提醒"), el("pre", { class: "json" }, JSON.stringify(t.reminders, null, 2))] : null,
+    t.sources ? [el("h4", {}, "导出来源"), el("div", { class: "meta" }, t.sources.join("  ·  "))] : null,
+  ].flat().filter((x) => x != null && x !== false));
+  d.classList.add("open");
+  d.scrollTop = 0;
+}
+
+// ---------- load ----------
+let seq = 0;
+async function loadList() {
+  writeHash();
+  const my = ++seq;
+  try {
+    const res = await api("/api/tasks", { ...filters(), sort: state.sort, order: state.order, page: state.page, size: SIZE });
+    if (my === seq) renderList(res);
+  } catch (e) { showErr(e); }
+}
+async function refresh() {
+  writeHash();
+  const my = ++seq;
+  try {
+    const [facets, res] = await Promise.all([
+      api("/api/facets", filters()),
+      api("/api/tasks", { ...filters(), sort: state.sort, order: state.order, page: state.page, size: SIZE })]);
+    if (my !== seq) return;
+    FACETS = facets; renderSide(); renderTop(); renderList(res);
+  } catch (e) { showErr(e); }
+}
+
+// ---------- events ----------
+let qTimer;
+$("q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(() => setF("q", $("q").value.trim()), 300); });
+$("year").addEventListener("change", (e) => setF("year", e.target.value));
+$("priority").addEventListener("change", (e) => setF("priority", e.target.value));
+for (const k of ["has_notes", "has_subtasks", "has_comments"]) $(k).addEventListener("change", (e) => setF(k, e.target.checked ? "1" : ""));
+$("sort").addEventListener("change", (e) => { state.sort = e.target.value; state.page = 1; loadList(); });
+$("order").addEventListener("click", () => { state.order = state.order === "asc" ? "desc" : "asc"; state.page = 1; renderTop(); loadList(); });
+$("reset").addEventListener("click", () => { for (const k of FILTER_KEYS) delete state[k]; state.page = 1; refresh(); });
+$("menuBtn").addEventListener("click", () => $("side").classList.toggle("open"));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("detail").classList.remove("open"); });
+window.addEventListener("hashchange", () => { const s = readHash(); if (JSON.stringify(s) !== JSON.stringify(state)) { state = s; refresh(); } });
+
+(async () => {
+  try {
+    META = await api("/api/meta");
+    const who = META.user.nickname || META.user.account;
+    if (who) document.title = `Doit.im 数据查看 · ${who}`;
+  } catch (e) { return showErr(e); }
+  refresh();
+})();
+</script>
+</body>
+</html>
